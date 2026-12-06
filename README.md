@@ -1,58 +1,68 @@
-# To-Do List
+# To-Do List · Habit Tracker
 
-Aplicación de tareas hecha con **React 19** y **Vite**.
+Aplicación de productividad hecha con **React 19** y **Vite**, con estética oscura inspirada en Liquid Glass de Apple.
+Tiene dos secciones: una **To-Do List** y un **Habit Tracker**.
 
 ## Requisitos
 
-- [Node.js](https://nodejs.org/) 20.19 o superior (recomendado: la versión LTS)
+- [Node.js](https://nodejs.org/) 20.19 o superior
 
 ## Puesta en marcha
 
 ```bash
 npm install     # instala las dependencias (solo la primera vez)
-npm run dev     # arranca el servidor de desarrollo y abre el navegador
+npm run dev     # arranca el servidor de desarrollo
 ```
-
-Otros comandos:
 
 ```bash
 npm run build   # genera la versión de producción en /dist
 npm run preview # sirve la versión de producción en local
 ```
 
+## Funcionalidades
+
+**To-Do List**
+- Crear, editar, completar y eliminar tareas, con categoría, prioridad y fecha límite
+- Filtros por estado y categoría, y búsqueda
+- Racha diaria (streak) con calendario semanal, historial mensual y récords
+- Gráfico *Productivity*: semanal, mensual y anual, comparación con el periodo anterior y tendencia (Overall / Tasks / Habits)
+
+**Habit Tracker**
+- Hábitos diarios con nombre, icono y color personalizables
+- Un check por día; el reinicio diario no borra el historial
+- Calendario de actividad por hábito (estilo contribuciones de GitHub)
+- Racha actual, mejor racha, total de días y porcentaje de cumplimiento
+- Eliminar archiva el hábito y conserva su historial (se puede restaurar)
+
+**Interfaz**
+- Cabecera tipo Dynamic Island
+- Diseño responsive pensado también para móvil
+- Animaciones suaves que respetan `prefers-reduced-motion`
+
+## Datos
+
+Todo se guarda en el navegador (`localStorage`), con claves separadas:
+
+| Clave | Contenido |
+| --- | --- |
+| `todo.tasks` | Tareas |
+| `todo.streak.log` / `todo.streak.meta` | Registro de la racha de tareas |
+| `todo.habits` | Hábitos |
+| `todo.habits.log` | Registros diarios de cada hábito |
+
 ## Estructura
 
 ```
-├── index.html            # punto de entrada HTML
-├── public/               # archivos estáticos (favicon…)
-└── src/
-    ├── main.jsx          # monta React en #root
-    ├── App.jsx           # componente raíz: estado de filtros y composición
-    ├── index.css         # estilos globales, tema claro/oscuro y responsive
-    ├── components/       # componentes de interfaz
-    │   ├── Header.jsx
-    │   ├── TaskForm.jsx  # crear y editar tareas
-    │   ├── FilterBar.jsx # estado, categoría y búsqueda
-    │   ├── TaskList.jsx
-    │   └── TaskItem.jsx
-    ├── hooks/
-    │   ├── useLocalStorage.js
-    │   └── useTasks.js   # lógica de tareas (añadir, editar, completar, borrar)
-    └── utils/
-        └── constants.js  # categorías, prioridades y filtros
+src/
+├── App.jsx                 # secciones y composición general
+├── index.css               # sistema de diseño y estilos
+├── components/
+│   ├── Header.jsx          # Dynamic Island y título de tareas
+│   ├── TaskForm / TaskItem / TaskList / FilterBar
+│   ├── streak/             # tarjeta de racha
+│   ├── analytics/          # gráfico Productivity
+│   ├── habits/             # Habit Tracker
+│   └── ui/                 # Select, DatePicker, Popover, Segmented, Sheet
+├── hooks/                  # useTasks, useStreak, useHabits, useSection, useToday…
+└── utils/                  # fechas, rachas, estadísticas y hábitos (lógica pura)
 ```
-
-## Funcionalidades incluidas
-
-- Crear, editar, completar y eliminar tareas
-- Categorías, prioridad (alta/media/baja) y fecha límite
-- Filtros por estado y categoría, y búsqueda por texto
-- Aviso de tareas vencidas y barra de progreso
-- Guardado automático en `localStorage`
-- Diseño responsive y modo oscuro automático
-
-## Próximos pasos
-
-La lógica de datos está aislada en `src/hooks/useTasks.js`, así que se puede
-cambiar `localStorage` por una base de datos (por ejemplo Supabase) sin
-reescribir los componentes.
