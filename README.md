@@ -39,6 +39,12 @@ npm run preview # sirve la versión de producción en local
 - Diseño responsive pensado también para móvil
 - Animaciones suaves que respetan `prefers-reduced-motion`
 
+## PWA (app instalable)
+
+- `public/manifest.webmanifest`: nombre, colores, modo standalone, iconos y accesos directos.
+- `public/sw.js`: Service Worker (solo en producción). Red primero para la página, caché para los archivos con hash; funciona sin conexión y nunca sirve una versión antigua si hay internet. No toca los datos.
+- Para instalarla hace falta servirla por **HTTPS** (por ejemplo en Vercel, Netlify o GitHub Pages).
+
 ## Datos
 
 Todo se guarda en el navegador (`localStorage`), con claves separadas:
