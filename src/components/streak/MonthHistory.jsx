@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronIcon } from '../Icons'
 import { monthCells, parseISO } from '../../utils/dates'
 import { activeDays, dayStatus, monthStats, nextDay, prevDay } from '../../utils/streak'
+import { formatDate } from '../../utils/format'
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
@@ -30,7 +31,7 @@ export default function MonthHistory({ log, today, firstDay }) {
     <div className="history">
       <div className="history-head">
         <span key={monthKey} className="history-title">
-          {view.toLocaleDateString('es-ES', { month: 'long' })} <span>{y}</span>
+          {formatDate(view, { month: 'long' })} <span>{y}</span>
         </span>
         <div className="history-nav">
           <button type="button" className="icon-btn" onClick={() => go(-1)} aria-label="Mes anterior">
@@ -60,7 +61,7 @@ export default function MonthHistory({ log, today, firstDay }) {
               key={c.iso}
               className={`hday ${joinL ? 'join-l' : ''} ${joinR ? 'join-r' : ''}`}
               data-status={status}
-              title={c.date.toLocaleDateString('es-ES', { dateStyle: 'long' })}
+              title={formatDate(c.date, { dateStyle: 'long' })}
             >
               <span>{c.date.getDate()}</span>
             </span>

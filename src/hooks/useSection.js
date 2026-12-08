@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const SECTIONS = ['todo', 'habits']
+const SECTIONS = ['todo', 'habits', 'challenges', 'rewards']
 const KEY = 'todo.section'
 
 const fromHash = () => {

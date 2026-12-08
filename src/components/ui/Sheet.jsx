@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 
 // Panel modal con animación de entrada y salida.
 // Escape o clic fuera lo cierran; devuelve el foco al elemento que lo abrió.
-export default function Sheet({ open, onClose, labelledBy, children }) {
+export default function Sheet({ open, onClose, labelledBy, size, children }) {
   const [mounted, setMounted] = useState(open)
   const [visible, setVisible] = useState(false)
   const panelRef = useRef(null)
@@ -51,7 +51,7 @@ export default function Sheet({ open, onClose, labelledBy, children }) {
   return createPortal(
     <div className={`sheet-layer ${visible ? 'is-open' : ''}`}>
       <div className="sheet-backdrop" onClick={onClose} />
-      <div ref={panelRef} className="sheet" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+      <div ref={panelRef} className={`sheet ${size === 'wide' ? 'is-wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
         {children}
       </div>
     </div>,

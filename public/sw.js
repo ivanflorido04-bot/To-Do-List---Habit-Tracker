@@ -6,11 +6,11 @@
  * - Archivos de /assets/ (JS y CSS con hash en el nombre): primero la caché. Su nombre
  *   cambia en cada versión, así que nunca quedan desactualizados.
  * - Iconos y manifest: se sirven de caché y se actualizan en segundo plano.
- * - Solo peticiones GET del propio sitio. Nunca toca otros dominios.
+ * - Solo peticiones GET del propio sitio. Nunca toca otros dominios (p. ej. Supabase).
  * - Los datos (tareas, hábitos, rachas) están en localStorage: el Service Worker no los
  *   lee ni los modifica, así que no hay riesgo de perder información.
  */
-const VERSION = 'v1'
+const VERSION = 'v2'
 const CACHE = `todo-app-${VERSION}`
 const SCOPE = self.registration.scope
 const INDEX = new URL('index.html', SCOPE).href
@@ -21,17 +21,44 @@ const CORE = ['./', 'index.html', 'manifest.webmanifest', 'logo.png', 'favicon-3
 // Rutas de /assets/ que usa un index.html
 const assetsIn = (html) => [...html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g)].map((m) => new URL(m[1], SCOPE).href)
 
+// Todos los archivos de una versión: los del index.html y los que se cargan después
+// (secciones y librerías que se descargan bajo demanda), siguiendo las referencias del JS.
+async function versionAssets(html) {
+  const found = new Set(assetsIn(html))
+  const queue = [...found].filter((u) => u.endsWith('.js'))
+  const cache = await caches.open(CACHE)
+  while (queue.length) {
+    const url = queue.shift()
+    let text = ''
+    try {
+      const res = (await cache.match(url)) ?? (await fetch(url))
+      text = res.ok ? await res.clone().text() : ''
+    } catch {
+      continue
+    }
+    for (const m of text.matchAll(/["'`](\.\/|assets\/)([\w.-]+\.(?:js|css))["'`]/g)) {
+      const ref = m[1] === './' ? new URL(m[2], url).href : new URL(m[1] + m[2], SCOPE).href
+      if (!found.has(ref)) {
+        found.add(ref)
+        if (ref.endsWith('.js')) queue.push(ref)
+      }
+    }
+  }
+  return [...found]
+}
+
 async function precache() {
   const cache = await caches.open(CACHE)
   await cache.addAll(CORE)
-  // Guarda también el JS y CSS de la versión actual para poder abrir la app sin conexión
+  // Guarda también el JS y CSS de la versión actual (incluidas las secciones que se cargan
+  // bajo demanda) para poder usar toda la app sin conexión
   const res = await cache.match(INDEX)
-  if (res) await cache.addAll(assetsIn(await res.text()))
+  if (res) await cache.addAll(await versionAssets(await res.text()))
 }
 
 // Borra de la caché los /assets/ que ya no usa la versión actual
 async function pruneAssets(html) {
-  const keep = new Set(assetsIn(html))
+  const keep = new Set(await versionAssets(html))
   const cache = await caches.open(CACHE)
   for (const req of await cache.keys()) {
     if (req.url.includes('/assets/') && !keep.has(req.url)) await cache.delete(req)

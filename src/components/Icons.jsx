@@ -104,3 +104,42 @@ export const LoopIcon = (p) => (
     <path d="M20 13v2a4 4 0 0 1-4 4H4" />
   </svg>
 )
+
+export const TimerIcon = (p) => (
+  <svg {...base} width={20} height={20} strokeWidth={1.9} {...p}>
+    <circle cx="12" cy="13.5" r="7.5" />
+    <path d="M12 9.5v4l2.5 2M10 2.5h4" />
+  </svg>
+)
+
+export const PlayIcon = (p) => (
+  <svg width={16} height={16} viewBox="0 0 24 24" aria-hidden="true" {...p}>
+    <path fill="currentColor" d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" />
+  </svg>
+)
+
+export const PauseIcon = (p) => (
+  <svg width={16} height={16} viewBox="0 0 24 24" aria-hidden="true" {...p}>
+    <rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+    <rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+  </svg>
+)
+
+export const StopIcon = (p) => (
+  <svg width={14} height={14} viewBox="0 0 24 24" aria-hidden="true" {...p}>
+    <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" />
+  </svg>
+)
+
+export const MinusIcon = (p) => (
+  <svg {...base} strokeWidth={2.5} {...p}>
+    <path d="M5 12h14" />
+  </svg>
+)
+
+export const GearIcon = (p) => (
+  <svg {...base} width={19} height={19} strokeWidth={1.9} {...p}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+  </svg>
+)

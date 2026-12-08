@@ -5,8 +5,9 @@ import HabitIcon from './HabitIcon'
 import Sheet from '../ui/Sheet'
 import { ChevronIcon, PlusIcon } from '../Icons'
 import { MAX_HABITS } from '../../utils/habits'
+import { formatDate } from '../../utils/format'
 
-export default function HabitsSection({ habitsApi, onCompleted }) {
+export default function HabitsSection({ habitsApi, onCompleted, onToggled }) {
   const { today, habits, archived, log, addHabit, updateHabit, archiveHabit, restoreHabit, toggleToday } = habitsApi
   // El contenido del panel se conserva mientras se anima el cierre
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -18,12 +19,14 @@ export default function HabitsSection({ habitsApi, onCompleted }) {
   const [showArchived, setShowArchived] = useState(false)
 
   const doneToday = habits.filter((h) => log[h.id]?.[today]).length
-  const dateText = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+  const dateText = formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })
   const full = habits.length >= MAX_HABITS
 
   const handleToggle = (id) => {
     const done = toggleToday(id)
-    if (done) onCompleted?.(habits.find((h) => h.id === id))
+    const habit = habits.find((h) => h.id === id)
+    if (done) onCompleted?.(habit)
+    onToggled?.(habit, done)
     return done
   }
 

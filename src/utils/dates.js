@@ -1,3 +1,4 @@
+import { formatDate } from './format'
 const pad = (n) => String(n).padStart(2, '0')
 
 export const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -20,7 +21,7 @@ export function formatRelative(iso) {
   const d = parseISO(iso)
   const opts = { day: 'numeric', month: 'short' }
   if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric'
-  return d.toLocaleDateString('es-ES', opts).replace('.', '')
+  return formatDate(d, opts).replace('.', '')
 }
 
 // Lunes de la semana de una fecha

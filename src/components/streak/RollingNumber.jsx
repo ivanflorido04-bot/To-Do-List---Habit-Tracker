@@ -1,8 +1,9 @@
 // Número cuyos dígitos ruedan verticalmente al cambiar (como en iOS).
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
-export default function RollingNumber({ value, className = '' }) {
-  const digits = String(Math.max(0, value)).split('')
+// pad: mínimo de dígitos (p. ej. 2 → "05")
+export default function RollingNumber({ value, pad = 1, className = '' }) {
+  const digits = String(Math.max(0, value)).padStart(pad, '0').split('')
   return (
     <span className={`roll ${className}`} aria-label={String(value)} role="text">
       {digits.map((d, i) => (

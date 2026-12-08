@@ -1,72 +1,136 @@
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTasks } from './hooks/useTasks'
 import { useStreak } from './hooks/useStreak'
 import { toISO, todayISO } from './utils/dates'
 import Header, { TasksHero } from './components/Header'
 import TaskForm from './components/TaskForm'
-import FilterBar from './components/FilterBar'
-import TaskList from './components/TaskList'
+import TasksBoard from './components/TasksBoard'
 import StreakCard from './components/streak/StreakCard'
 import ProductivityCard from './components/analytics/ProductivityCard'
-import HabitsSection from './components/habits/HabitsSection'
 import Segmented from './components/ui/Segmented'
 import { useHabits } from './hooks/useHabits'
 import { useSection } from './hooks/useSection'
+import { useFocusTimer } from './hooks/useFocusTimer'
+import FocusCard from './components/focus/FocusCard'
+import SettingsSheet from './components/SettingsSheet'
+import { GearIcon } from './components/Icons'
+import { useTheme } from './hooks/useTheme'
+import { useChallenges } from './hooks/useChallenges'
+import ChallengesDashCard from './components/challenges/ChallengesDashCard'
+import { useGamification } from './hooks/useGamification'
+import RewardToasts from './components/rewards/RewardToasts'
+import ProgressCard from './components/rewards/ProgressCard'
+import { REWARDS } from './utils/gamification'
 import { habitRecordsForAnalytics } from './utils/habits'
 
-const SECTIONS = [
-  { value: 'todo', label: 'To-Do List' },
-  { value: 'habits', label: 'Habit Tracker' },
-]
+// Las secciones secundarias se descargan aparte (el panel principal carga antes) y se
+// precargan en cuanto el navegador queda libre. Una vez precargadas se pintan directamente,
+// sin pasar por Suspense (que añadiría una pausa de ~300 ms la primera vez).
+function preloadable(load) {
+  let Loaded = null
+  const get = () => load().then((m) => (Loaded = m.default, m))
+  const Lazy = lazy(get)
+  function Section(props) {
+    const [Comp] = useState(() => Loaded ?? Lazy) // fijo durante todo el montaje
+    return <Comp {...props} />
+  }
+  Section.preload = () => get().catch(() => {})
+  return Section
+}
+const HabitsSection = preloadable(() => import('./components/habits/HabitsSection'))
+const ChallengesSection = preloadable(() => import('./components/challenges/ChallengesSection'))
+const RewardsSection = preloadable(() => import('./components/rewards/RewardsSection'))
 
-const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 }
+const SECTIONS = [
+  { value: 'todo', label: 'To-Do List', short: 'To-Do' },
+  { value: 'habits', label: 'Habit Tracker', short: 'Habits' },
+  { value: 'challenges', label: 'Challenges', short: 'Challenges' },
+  { value: 'rewards', label: 'Rewards', short: 'Rewards' },
+]
 
 export default function App() {
   const { tasks, addTask, updateTask, toggleTask, deleteTask, clearCompleted } = useTasks()
-  const [status, setStatus] = useState('all')
-  const [category, setCategory] = useState('all')
-  const [search, setSearch] = useState('')
   const streak = useStreak()
   const habitsApi = useHabits()
   const [section, setSection] = useSection()
+  const themeApi = useTheme()
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   // Registros reales de hábitos para Productivity (Habits / Overall)
+  // (solo se calculan cuando se ve el panel: marcar hábitos en su sección no los recalcula)
+  const onDashboard = section === 'todo'
   const habitRecords = useMemo(
-    () => habitRecordsForAnalytics(habitsApi.all, habitsApi.log, habitsApi.today),
-    [habitsApi.all, habitsApi.log, habitsApi.today],
+    () => (onDashboard ? habitRecordsForAnalytics(habitsApi.all, habitsApi.log, habitsApi.today) : null),
+    [onDashboard, habitsApi.all, habitsApi.log, habitsApi.today],
   )
-
-  const visibleTasks = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return tasks
-      .filter((t) => (status === 'pending' ? !t.completed : status === 'completed' ? t.completed : true))
-      .filter((t) => category === 'all' || t.category === category)
-      .filter((t) => !q || t.title.toLowerCase().includes(q))
-      .sort(
-        (a, b) =>
-          Number(a.completed) - Number(b.completed) ||
-          PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] ||
-          (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'),
-      )
-  }, [tasks, status, category, search])
 
   const pending = tasks.filter((t) => !t.completed).length
   const overdue = tasks.filter((t) => !t.completed && t.dueDate && t.dueDate < todayISO()).length
 
-  // Aviso en la isla al completar una tarea
+  // Aviso en la isla al completar algo (o al subir de nivel)
   const [activity, setActivity] = useState(null)
+
+  // Coins, XP y niveles: toda la lógica vive en utils/gamification.js
+  const game = useGamification({
+    onLevelUp: (l) => setActivity({ id: Date.now() + 1, variant: 'level', level: l.level, title: `Nivel ${l.level} · ${l.title}` }),
+  })
+
+  // Challenges: datos propios; al completar un reto, la isla lo celebra y se premia una sola vez
+  const challengesApi = useChallenges({
+    onCompleted: (c) => {
+      setActivity({ id: Date.now(), title: `Reto: ${c.name}` })
+      game.awardActivity('challenge', `challenge:${c.id}`, `Reto completado: ${c.name}`)
+    },
+    onReopened: (c) => game.revokeActivity(`challenge:${c.id}`, `Reto reabierto: ${c.name}`),
+  })
+
+  // Focus: el temporizador vive aquí para seguir funcionando con la tarjeta cerrada o en otra sección
+  const focus = useFocusTimer({
+    onComplete: (session) => {
+      const label = session.taskTitle || `Focus · ${Math.round(session.durationMs / 60000)} min`
+      setActivity({ id: Date.now(), title: label })
+      game.awardActivity('focus', `focus:${session.endsAt}`, `Sesión de Focus: ${label}`)
+    },
+  })
+
+  useEffect(() => {
+    const preload = () => [HabitsSection, ChallengesSection, RewardsSection].forEach((S) => S.preload())
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(preload, { timeout: 3000 })
+      return () => cancelIdleCallback(id)
+    }
+    const t = setTimeout(preload, 1500)
+    return () => clearTimeout(t)
+  }, [])
+
+  // Hitos especiales: rachas de 7, 30 y 100 días (una vez por racha)
+  useEffect(() => {
+    const { count, start } = streak.current
+    for (const n of Object.keys(REWARDS.streak).map(Number)) {
+      if (count >= n && start) game.awardBonus(`streak:${n}:${start}`, `Racha de ${n} días`, REWARDS.streak[n])
+    }
+  }, [streak.current.count, streak.current.start]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleToggle = (id) => {
     const task = tasks.find((t) => t.id === id)
     if (!task) return
     if (!task.completed) {
       setActivity({ id: Date.now(), title: task.title })
       streak.recordCompletion()
-    } else if (task.completedAt && toISO(new Date(task.completedAt)) === streak.today) {
+      game.awardActivity('task', `task:${task.id}`, `Tarea: ${task.title}`)
+    } else {
+      game.revokeActivity(`task:${task.id}`, `Tarea desmarcada: ${task.title}`)
+    }
+    if (task.completed && task.completedAt && toISO(new Date(task.completedAt)) === streak.today) {
       // Solo se descuenta si se completó hoy: los días pasados ya son historial
       streak.undoCompletion()
     }
     toggleTask(id)
   }
+  // Referencia estable: las tareas que no cambian no se vuelven a pintar
+  const toggleRef = useRef(handleToggle)
+  toggleRef.current = handleToggle
+  const onToggleTask = useCallback((id) => toggleRef.current(id), [])
 
   return (
     <div className="app">
@@ -79,44 +143,53 @@ export default function App() {
 
       <nav className="section-switch" aria-label="Secciones">
         <Segmented label="Sección" options={SECTIONS} value={section} onChange={setSection} />
+        <button type="button" className="glass settings-btn" onClick={() => setSettingsOpen(true)} aria-label="Ajustes">
+          <GearIcon />
+        </button>
       </nav>
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} themeApi={themeApi} />
 
       {section === 'todo' ? (
         <div key="todo" className="section section-from-left">
           <TasksHero total={tasks.length} pending={pending} />
           <main className="container">
+            <ProgressCard summary={game.summary} onOpen={() => setSection('rewards')} />
             <StreakCard streak={streak} />
+            <FocusCard focus={focus} tasks={tasks} />
+            <ChallengesDashCard api={challengesApi} onOpenSection={() => setSection('challenges')} />
             <ProductivityCard tasks={tasks} habits={habitRecords} />
             <TaskForm onSubmit={addTask} />
-            <FilterBar
-              status={status}
-              onStatusChange={setStatus}
-              category={category}
-              onCategoryChange={setCategory}
-              search={search}
-              onSearchChange={setSearch}
-            />
-            <TaskList
-              tasks={visibleTasks}
-              onToggle={handleToggle}
-              onUpdate={updateTask}
-              onDelete={deleteTask}
-            />
-            {tasks.some((t) => t.completed) && (
-              <button className="btn btn-glass glass clear-btn" onClick={clearCompleted}>
-                Borrar completadas
-              </button>
-            )}
+            <TasksBoard tasks={tasks} today={streak.today} onToggle={onToggleTask} onUpdate={updateTask} onDelete={deleteTask} onClearCompleted={clearCompleted} />
           </main>
         </div>
       ) : (
-        <main key="habits" className="section section-from-right habits-container">
-          <HabitsSection
-            habitsApi={habitsApi}
-            onCompleted={(h) => h && setActivity({ id: Date.now(), title: h.name })}
-          />
-        </main>
+        <Suspense fallback={null}>
+          {section === 'habits' ? (
+          <main key="habits" className="section section-from-right habits-container">
+            <HabitsSection
+              habitsApi={habitsApi}
+              onCompleted={(h) => h && setActivity({ id: Date.now(), title: h.name })}
+              onToggled={(h, done) => {
+                if (!h) return
+                const key = `habit:${h.id}:${habitsApi.today}`
+                if (done) game.awardActivity('habit', key, `Hábito: ${h.name}`)
+                else game.revokeActivity(key, `Hábito desmarcado: ${h.name}`)
+              }}
+            />
+          </main>
+        ) : section === 'challenges' ? (
+          <main key="challenges" className="section section-from-right habits-container">
+            <ChallengesSection api={challengesApi} />
+          </main>
+        ) : (
+          <main key="rewards" className="section section-from-right habits-container">
+            <RewardsSection game={game} />
+          </main>
+        )}
+        </Suspense>
       )}
+
+      <RewardToasts burst={game.burst} level={game.summary.level} />
     </div>
   )
 }

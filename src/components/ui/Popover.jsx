@@ -39,9 +39,19 @@ export function usePopover() {
 }
 
 // Panel que se pinta en <body> (por encima de todo) y se coloca junto a su botón.
-// Siempre está montado: así la animación de cierre se ve igual de suave que la de apertura.
+// El panel siempre está montado (la animación de cierre se ve igual de suave que la de apertura),
+// pero su contenido solo existe mientras está abierto o cerrándose: un menú o calendario
+// cerrado no se vuelve a pintar con cada render de la pantalla que lo contiene.
+const CLOSE_MS = 600 // dura lo mismo que la transición de cierre en CSS (0.55 s)
+
 export function Popover({ open, triggerRef, panelRef, align = 'start', matchWidth = true, mobileSheet = false, onClose, className = '', children }) {
   const [pos, setPos] = useState(null)
+  const [keep, setKeep] = useState(open)
+  useEffect(() => {
+    if (open) return setKeep(true)
+    const t = setTimeout(() => setKeep(false), CLOSE_MS)
+    return () => clearTimeout(t)
+  }, [open])
 
   const update = useCallback(() => {
     const trigger = triggerRef.current
@@ -107,7 +117,7 @@ export function Popover({ open, triggerRef, panelRef, align = 'start', matchWidt
         }
       >
         {sheet && <span className="sheet-grabber" aria-hidden="true" />}
-        {children}
+        {(open || keep) && children}
       </div>
     </>,
     document.body,

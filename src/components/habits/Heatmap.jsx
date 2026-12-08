@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronIcon } from '../Icons'
 import { cellStatus, heatmapWeeks } from '../../utils/habits'
 import { parseISO } from '../../utils/dates'
+import { formatDate } from '../../utils/format'
 
 const CELL = 14
 const GAP = 4
@@ -41,7 +42,7 @@ export default function Heatmap({ days, today, start, color }) {
   const first = cols[0][0]
   const last = cols[cols.length - 1][6]
   const canGoBack = start && first > start
-  const fmt = (iso, opts) => parseISO(iso).toLocaleDateString('es-ES', opts).replace('.', '')
+  const fmt = (iso, opts) => formatDate(parseISO(iso), opts).replace('.', '')
   const end = last > today ? today : last
   const sameYear = first.slice(0, 4) === end.slice(0, 4)
   const range = `${fmt(first, sameYear ? { month: 'short' } : { month: 'short', year: 'numeric' })} – ${fmt(end, { month: 'short', year: 'numeric' })}`

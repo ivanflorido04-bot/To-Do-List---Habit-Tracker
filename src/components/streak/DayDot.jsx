@@ -1,5 +1,6 @@
 import { CheckIcon } from '../Icons'
 import { parseISO } from '../../utils/dates'
+import { formatDate } from '../../utils/format'
 
 export const STATUS_TEXT = {
   done: 'completado',
@@ -11,7 +12,7 @@ export const STATUS_TEXT = {
 
 export default function DayDot({ iso, label, status, selected, burst, index, onSelect }) {
   const date = parseISO(iso)
-  const full = date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+  const full = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
     <button

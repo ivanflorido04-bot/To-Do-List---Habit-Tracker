@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Popover, usePopover } from './Popover'
 import { CalendarIcon, ChevronIcon } from '../Icons'
 import { addDays, formatRelative, monthCells, parseISO, toISO, todayISO } from '../../utils/dates'
+import { formatDate } from '../../utils/format'
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
@@ -12,7 +13,7 @@ export default function DatePicker({ value, onChange, label = 'Fecha límite' })
 
   const today = todayISO()
   const monthKey = `${view.getFullYear()}-${view.getMonth()}`
-  const monthName = view.toLocaleDateString('es-ES', { month: 'long' })
+  const monthName = formatDate(view, { month: 'long' })
 
   const openPicker = () => {
     setView(value ? parseISO(value) : new Date())
@@ -99,7 +100,7 @@ export default function DatePicker({ value, onChange, label = 'Fecha límite' })
                 .filter(Boolean)
                 .join(' ')}
               onClick={() => pick(c.iso)}
-              aria-label={c.date.toLocaleDateString('es-ES', { dateStyle: 'full' })}
+              aria-label={formatDate(c.date, { dateStyle: 'full' })}
             >
               {c.date.getDate()}
             </button>

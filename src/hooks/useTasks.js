@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { useLocalStorage } from './useLocalStorage'
 
 // Toda la lógica de tareas en un solo sitio. Más adelante se puede
@@ -5,7 +6,7 @@ import { useLocalStorage } from './useLocalStorage'
 export function useTasks() {
   const [tasks, setTasks] = useLocalStorage('todo.tasks', [])
 
-  const addTask = (data) => {
+  const addTask = useCallback((data) => {
     const task = {
       id: crypto.randomUUID(),
       title: data.title.trim(),
@@ -17,24 +18,26 @@ export function useTasks() {
       createdAt: new Date().toISOString(),
     }
     setTasks((prev) => [task, ...prev])
-  }
+  }, [setTasks])
 
-  const updateTask = (id, changes) =>
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...changes } : t)))
+  const updateTask = useCallback(
+    (id, changes) => setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...changes } : t))),
+    [setTasks],
+  )
 
   // completedAt guarda cuándo se completó (lo usa el sistema de rachas)
-  const toggleTask = (id) =>
+  const toggleTask = useCallback((id) =>
     setTasks((prev) =>
       prev.map((t) =>
         t.id === id
           ? { ...t, completed: !t.completed, completedAt: t.completed ? null : new Date().toISOString() }
           : t,
       ),
-    )
+    ), [setTasks])
 
-  const deleteTask = (id) => setTasks((prev) => prev.filter((t) => t.id !== id))
+  const deleteTask = useCallback((id) => setTasks((prev) => prev.filter((t) => t.id !== id)), [setTasks])
 
-  const clearCompleted = () => setTasks((prev) => prev.filter((t) => !t.completed))
+  const clearCompleted = useCallback(() => setTasks((prev) => prev.filter((t) => !t.completed)), [setTasks])
 
   return { tasks, addTask, updateTask, toggleTask, deleteTask, clearCompleted }
 }

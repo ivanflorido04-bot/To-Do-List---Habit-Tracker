@@ -72,3 +72,16 @@ src/
 ├── hooks/                  # useTasks, useStreak, useHabits, useSection, useToday…
 └── utils/                  # fechas, rachas, estadísticas y hábitos (lógica pura)
 ```
+
+## Sincronización entre dispositivos (Supabase)
+
+- Proyecto de Supabase: **Productivity Hub**. Tabla `public.user_data`: una fila por colección
+  (tareas, hábitos, retos, Coins…) y usuario, con el mismo JSON que usa `localStorage`.
+- Seguridad: RLS activado; cada usuario solo puede leer y modificar sus propias filas.
+- La app sigue funcionando sin cuenta y sin conexión (`localStorage` es la base). Con sesión
+  iniciada (Ajustes → Cuenta y sincronización), los cambios se suben ~0,8 s después y llegan
+  al resto de dispositivos en tiempo real.
+- Si dos dispositivos cambian lo mismo a la vez (p. ej. sin conexión), se combinan sin perder
+  datos (`src/sync/merge.js`).
+- La conexión está en `src/sync/config.js` (la clave publicable es pública por diseño).
+- La apariencia y la sección abierta son preferencias de cada dispositivo y no se sincronizan.

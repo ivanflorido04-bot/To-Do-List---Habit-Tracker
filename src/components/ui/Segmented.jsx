@@ -18,7 +18,14 @@ export default function Segmented({ options, value, onChange, label, size, class
           className={`segment ${o.value === value ? 'active' : ''}`}
           onClick={() => onChange(o.value)}
         >
-          {o.label}
+          {o.short ? (
+            <>
+              <span className="seg-long">{o.label}</span>
+              <span className="seg-short">{o.short}</span>
+            </>
+          ) : (
+            o.label
+          )}
         </button>
       ))}
     </div>

@@ -12,6 +12,8 @@ function monotonePath(pts) {
   const m = []
   for (let i = 0; i < n - 1; i++) {
     dx[i] = pts[i + 1][0] - pts[i][0]
+    // Sin anchura (el gráfico aún se está midiendo) no se puede trazar una curva
+    if (!(dx[i] > 0)) return ''
     m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]
   }
   const t = [m[0]]
@@ -201,7 +203,7 @@ export default function LineChart({ data, animKey, renderTooltip, ariaLabel }) {
       onBlur={() => setHover(null)}
       onKeyDown={onKey}
     >
-      {width > 0 && height > 0 && (
+      {innerW > 24 && innerH > 24 && (
         <svg width={width} height={height} aria-hidden="true">
           <defs>
             <linearGradient id={`grad-${uid}`} x1="0" y1="0" x2="0" y2="1">

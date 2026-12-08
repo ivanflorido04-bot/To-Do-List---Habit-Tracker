@@ -10,6 +10,7 @@
 
 import { addDays, parseISO, toISO } from './dates'
 import { weekDays } from './streak'
+import { formatDate } from './format'
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
@@ -67,7 +68,7 @@ export function periodBuckets(period, today, offset = 0) {
       start: iso,
       end: iso,
       tick: DAY_LETTERS[i],
-      label: parseISO(iso).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }),
+      label: formatDate(parseISO(iso), { weekday: 'short', day: 'numeric', month: 'short' }),
     }))
   }
 
@@ -81,7 +82,7 @@ export function periodBuckets(period, today, offset = 0) {
         start: iso,
         end: iso,
         tick: String(i + 1),
-        label: parseISO(iso).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }),
+        label: formatDate(parseISO(iso), { weekday: 'short', day: 'numeric', month: 'short' }),
       }
     })
   }
@@ -96,7 +97,7 @@ export function periodBuckets(period, today, offset = 0) {
       start: toISO(start),
       end: toISO(end),
       tick: MONTH_LETTERS[m],
-      label: start.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }),
+      label: formatDate(start, { month: 'long', year: 'numeric' }),
     }
   })
 }

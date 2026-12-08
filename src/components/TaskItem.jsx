@@ -1,15 +1,15 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import TaskForm from './TaskForm'
 import { priorityLabel } from '../utils/constants'
 import { formatRelative, todayISO } from '../utils/dates'
 import { CalendarIcon, CheckIcon, PencilIcon, TrashIcon } from './Icons'
 
-function isOverdue(task) {
+function isOverdue(task, today) {
   if (!task.dueDate || task.completed) return false
-  return task.dueDate < todayISO()
+  return task.dueDate < today
 }
 
-export default function TaskItem({ task, onToggle, onUpdate, onDelete }) {
+function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onDelete }) {
   const [editing, setEditing] = useState(false)
 
   if (editing) {
@@ -28,7 +28,7 @@ export default function TaskItem({ task, onToggle, onUpdate, onDelete }) {
     )
   }
 
-  const overdue = isOverdue(task)
+  const overdue = isOverdue(task, today)
 
   return (
     <li className={`glass task-item task-enter priority-${task.priority} ${task.completed ? 'is-done' : ''}`}>
@@ -72,3 +72,6 @@ export default function TaskItem({ task, onToggle, onUpdate, onDelete }) {
     </li>
   )
 }
+
+// Solo se vuelve a pintar si cambia su tarea (o el día, que se comprueba al renderizar)
+export default memo(TaskItem)

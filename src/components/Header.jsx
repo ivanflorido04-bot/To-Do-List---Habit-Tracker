@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckIcon } from './Icons'
+import { formatDate } from '../utils/format'
 
 function ProgressRing({ value }) {
   const r = 16
@@ -32,14 +33,18 @@ export default function Header({ total, pending, overdue, activity }) {
   const [expanded, setExpanded] = useState(false)
   const [liveOn, setLiveOn] = useState(false)
   const [liveTitle, setLiveTitle] = useState('')
+  const [liveVariant, setLiveVariant] = useState('done')
+  const [liveLevel, setLiveLevel] = useState(null)
   const islandRef = useRef(null)
 
   // Aviso temporal al completar una tarea
   useEffect(() => {
     if (!activity) return
     setLiveTitle(activity.title)
+    setLiveVariant(activity.variant ?? 'done')
+    setLiveLevel(activity.level ?? null)
     setLiveOn(true)
-    const t = setTimeout(() => setLiveOn(false), 3200)
+    const t = setTimeout(() => setLiveOn(false), activity.variant === 'level' ? 4200 : 3200)
     return () => clearTimeout(t)
   }, [activity])
 
@@ -63,8 +68,9 @@ export default function Header({ total, pending, overdue, activity }) {
         <button
           ref={islandRef}
           type="button"
-          className="island"
+          className="island theme-dark"
           data-mode={mode}
+          data-variant={liveVariant}
           aria-expanded={expanded}
           aria-label={`Resumen: ${summary}, ${progress}% completado`}
           onClick={() => setExpanded((v) => !v)}
@@ -73,7 +79,7 @@ export default function Header({ total, pending, overdue, activity }) {
             <span className="island-logo">
               <img src="/logo.png" alt="" />
               <span className="island-check">
-                <CheckIcon width={16} height={16} />
+                {liveVariant === 'level' ? <span className="island-level-num">{liveLevel}</span> : <CheckIcon width={16} height={16} />}
               </span>
             </span>
 
@@ -85,7 +91,7 @@ export default function Header({ total, pending, overdue, activity }) {
                 </span>
               </span>
               <span className="island-layer island-live" aria-live="polite">
-                <span className="island-live-label">Completada</span>
+                <span className="island-live-label">{liveVariant === 'level' ? 'Nuevo nivel' : 'Completada'}</span>
                 <span className="island-live-title">{liveTitle}</span>
               </span>
             </span>
@@ -128,7 +134,7 @@ export default function Header({ total, pending, overdue, activity }) {
 // Título grande de la sección To-Do List
 export function TasksHero({ total, pending }) {
   const done = total - pending
-  const today = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })
   const summary = `${pending} pendiente${pending === 1 ? '' : 's'} · ${done} completada${done === 1 ? '' : 's'}`
   return (
     <header className="hero">

@@ -5,6 +5,7 @@ import MonthHistory from './MonthHistory'
 import { ChevronIcon, CloseIcon, FlameIcon } from '../Icons'
 import { formatRelative, parseISO } from '../../utils/dates'
 import { dayStatus, weekDays } from '../../utils/streak'
+import { formatDate } from '../../utils/format'
 
 const WEEKDAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const PARTICLES = Array.from({ length: 10 }, (_, i) => i)
@@ -14,12 +15,12 @@ function weekLabel(days, offset) {
   if (offset === -1) return 'Semana pasada'
   const a = parseISO(days[0])
   const b = parseISO(days[6])
-  const fmt = (d, month) => d.toLocaleDateString('es-ES', month ? { day: 'numeric', month: 'short' } : { day: 'numeric' })
+  const fmt = (d, month) => formatDate(d, month ? { day: 'numeric', month: 'short' } : { day: 'numeric' })
   return `${fmt(a, a.getMonth() !== b.getMonth())} – ${fmt(b, true)}`.replaceAll('.', '')
 }
 
 function dayDetail(iso, status, log, today, streakCount) {
-  const raw = parseISO(iso).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '')
+  const raw = formatDate(parseISO(iso), { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '')
   const label = iso === today ? 'Hoy' : raw.charAt(0).toUpperCase() + raw.slice(1)
   const n = log[iso] ?? 0
   const text = {
